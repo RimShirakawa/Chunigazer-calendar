@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-static="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111216">
+<title>Chunigazer</title>
+<link rel="icon" href="static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="static/icon-192.png">
+<link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+<div id="login" class="hidden">
+  <form id="login-form" class="card login-card">
+    <h1>Chunigazer</h1>
+    <p class="muted">活动情报助手</p>
+    <input type="password" id="login-pw" placeholder="密码" autocomplete="current-password">
+    <button type="submit">登录</button>
+    <p id="login-err" class="err"></p>
+  </form>
+</div>
+
+<div id="intro" class="hidden"><div class="intro-inner">
+  <div class="intro-bar"></div>
+  <div id="intro-day"></div><div id="intro-month"></div>
+  <div class="intro-name">Chunigazer</div>
+</div></div>
+<div id="app" class="hidden">
+  <div id="vh-probe"></div>
+  <header>
+    <a class="logo" href="./" id="logo" title="重新打开">Chunigazer</a>
+    <nav>
+      <a href="#calendar" data-view="calendar">日历</a>
+      <a href="#local" data-view="local">名古屋</a>
+      <a href="#subjects" data-view="subjects">关注</a>
+      <a href="#settings" data-view="settings" class="edit-only">设置</a>
+    </nav>
+  </header>
+  <div id="alert-bar" class="hidden"></div>
+  <main>
+    <section id="view-calendar" class="view">
+     <div class="page page1">
+      <div class="filters">
+        <select id="cal-subject"><option value="">全部对象</option></select>
+        <select id="cal-type"><option value="">全部类型</option></select>
+        <input id="cal-search" type="search" placeholder="🔍 搜索" autocomplete="off">
+      </div>
+      <div id="search-card" class="card hidden"><div id="search-list"></div></div>
+      <div id="calendar"></div>
+      <div id="cal-legend" class="cal-legend"></div>
+      <div class="scroll-hint">↓ 下滑查看本月消息</div>
+     </div>
+     <div class="page page2">
+      <p id="static-note" class="small muted static-only" style="text-align:center"></p>
+      <div class="card" id="month-card"><h2 id="month-title">本月的消息</h2><div id="month-list"></div></div>
+      <div class="card" id="undated-card"><h2>日期待定</h2><p class="small muted">已公布但还没有具体日期的活动。</p><div id="undated-list"></div></div>
+     </div>
+    </section>
+
+    <section id="view-local" class="view">
+      <div class="card" id="local-card"><h2>名古屋近场</h2>
+        <p class="small muted">爱知・岐阜・三重的会场和店铺里、半年内的二次元活动。不进日历，也不会提醒你。<span class="edit-only">点「想去」放进日历（标为重要）；点「不感兴趣」删掉这条，AI 以后会少找这类。</span></p>
+        <div id="local-list"></div>
+        <p class="small muted" id="local-empty" style="display:none">暂时没有新的本地活动。</p>
+        <p class="small"><a href="#subjects" id="local-sources">查看会场来源 ›</a></p></div>
+    </section>
+
+    <section id="view-items" class="view">
+      <div class="row"><a class="small" href="#settings">‹ 返回设置</a></div>
+      <h2>过滤记录</h2>
+      <div class="filters">
+        <select id="items-verdict">
+          <option value="filtered">被过滤的</option><option value="kept">已保留的</option>
+          <option value="error">处理出错的</option><option value="all">全部</option>
+        </select>
+        <select id="items-subject"><option value="0">全部对象</option></select>
+      </div>
+      <p class="muted small">标记「应该保留」会让 AI 重新处理这条；你的标记会作为样本帮助 AI 学习你的口味。想让某个对象只看某类活动，到「关注 › 管理情报源」里编辑它的筛选规则。</p>
+      <div id="items-list"></div>
+      <button id="items-more" class="secondary">加载更多</button>
+    </section>
+
+    <section id="view-subjects" class="view">
+      <div class="row" style="justify-content:space-between">
+        <span class="small muted">点开可以看情报源。</span>
+        <a id="manage-link" class="small edit-only" href="#subjects/manage">管理情报源 ›</a>
+      </div>
+      <div class="card manage-only">
+        <h2>自定义源</h2>
+        <p class="small muted">贴一个 X 用户名 / 链接，或官网网址，会自动识别是谁、归到哪个对象，确认后再添加。</p>
+        <div class="row"><input id="cs-input" placeholder="@BTR_anime 或 https://…" autocomplete="off" autocapitalize="off"><button id="cs-go">识别</button></div>
+        <div id="cs-result"></div>
+      </div>
+      <div class="card manage-only">
+        <h2>手动添加关注对象</h2>
+        <div class="row">
+          <input id="new-name" placeholder="名字，如 未来古代楽団">
+          <select id="new-kind"><option value="ip">IP/作品</option><option value="person">人物/博主</option></select>
+        </div>
+        <div class="row"><input id="new-aliases" placeholder="别名（可选，逗号分隔），用于匹配新闻"></div>
+        <button id="new-go">添加</button>
+        <p class="small muted">添加后在下面给它加情报源（X 用户名或网址）。也可以直接让 Claude 帮你找好再加。</p>
+      </div>
+      <div class="seg" id="subj-tabs"><button data-kind="ip">IP/作品</button><button data-kind="person">人物/博主</button><button data-kind="local">名古屋近场</button></div>
+      <div id="subjects-list"></div>
+    </section>
+
+    <section id="view-grade" class="view">
+      <div class="row" style="justify-content:space-between"><a class="small" href="#settings">‹ 返回设置</a>
+        <label class="small inline-check"><input type="checkbox" id="grade-all">显示已分级的</label></div>
+      <h2>给消息分级</h2>
+      <details class="card guide" id="guide-box"><summary><b>分级建议</b> <span class="small muted" id="guide-peek">写给 AI 的口味说明</span></summary>
+        <p class="small muted">比如「花譜的 CD 和 BD 都算很重要」「t+pazolite 参与的游戏只算中等」「周边和联名咖啡都算中等」。AI 以后分级会优先照这里来。</p>
+        <textarea id="guide-text" rows="5" placeholder="写下你的分级建议…"></textarea>
+        <div class="row"><button class="small" id="guide-save">保存</button><button class="small secondary" id="guide-regrade">保存并按建议重评</button></div>
+        <p class="small" id="guide-msg"></p>
+      </details>
+      <p class="small muted" id="grade-progress"></p>
+      <div id="grade-card"></div>
+    </section>
+
+    <section id="view-settings" class="view">
+      <div class="card" id="status-card"><h2>系统状态</h2><div id="status-body">加载中…</div>
+        <div class="row">
+          <button id="btn-crawl">立即抓取</button>
+          <button id="btn-preview" class="secondary">预览下一封汇总</button>
+          <button id="btn-testmail" class="secondary">发送测试邮件</button>
+        </div>
+        <div id="preview-box"></div>
+      </div>
+      <a class="card link-card" href="#grade"><b>给消息分级</b><span class="small muted">四级：很重要 / 重要 / 中等 / 不重要。你的分级会作为 AI 以后定级的样本 ›</span></a>
+      <a class="card link-card" href="#items"><b>过滤记录</b><span class="small muted">被 AI 过滤掉的信息，可以标记「应该保留」 ›</span></a>
+      <div class="card"><h2>日历颜色</h2><p class="muted small">日历上的标签按内容类别上色。点色块改颜色。</p><div id="color-form"></div></div>
+      <div class="card"><h2>通知规则</h2><div id="rules-form"></div></div>
+      <div class="card"><h2>地区分级</h2>
+        <p class="muted small">第 0 级城市：从名古屋 1.5 小时内且单程 2,000 日元内。一行一个城市名。</p>
+        <textarea id="tier0" rows="5"></textarea>
+        <p class="muted small">都道府县等级：一行一个，如「大阪府=1」。未列出的默认为第 <input id="default-tier" type="number" min="0" max="4" class="tiny"> 级。</p>
+        <textarea id="pref-tiers" rows="8"></textarea>
+        <button id="save-tiers">保存分级</button>
+      </div>
+      <div class="card"><h2>时间</h2>
+        <label>抓取时间（日本时间，整点，用逗号分隔）<input id="crawl-hours"></label>
+        <label>汇总邮件时间<input id="digest-hours"></label>
+        <button id="save-schedule">保存时间</button>
+      </div>
+      <div class="card"><h2>已删除的活动</h2><div id="deleted-list"></div></div>
+      <button id="logout" class="secondary">退出登录</button>
+    </section>
+  </main>
+</div>
+
+<dialog id="event-dialog"><div id="event-body"></div></dialog>
+<div id="toast" class="hidden"></div>
+
+<script src="static/vendor/fullcalendar.min.js"></script>
+<script src="static/vendor/fullcalendar-zh-cn.min.js"></script>
+<script src="static/app.js"></script>
+</body>
+</html>

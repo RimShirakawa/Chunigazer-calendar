@@ -1,0 +1,22 @@
+name: freshness
+on:
+  schedule:
+    - cron: "30 0 * * *"   # 09:30 JST
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: snapshot must be recent
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          from datetime import datetime, timezone
+          at = datetime.fromisoformat(json.load(open("data.json"))["generated_at"])
+          hours = (datetime.now(timezone.utc) - at).total_seconds() / 3600
+          print(f"snapshot is {hours:.1f} hours old")
+          if hours > 30:
+              print("Chunigazer has not updated for over 30 hours: the home PC may be off or offline.")
+              sys.exit(1)
+          EOF
